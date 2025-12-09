@@ -1,0 +1,172 @@
+<!-- Sidebar -->
+<app-sidebar></app-sidebar>
+
+<!-- Main Content -->
+<div class="main-content">
+  <div class="workplaces-container">
+    <!-- Header -->
+    <div class="page-header">
+      <h2><i class="fas fa-industry"></i> İşyeri Yönetimi</h2>
+      <button class="btn btn-primary" (click)="openAddModal()">
+        <i class="fas fa-plus"></i> Yeni İşyeri Ekle
+      </button>
+    </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>Veriler yükleniyor...</p>
+  </div>
+
+  <!-- Workplaces Table - AG-Grid -->
+  <div *ngIf="!isLoading" class="grid-container">
+    <ag-grid-angular
+      class="ag-theme-alpine"
+      theme="legacy"
+      [rowData]="workplaces"
+      [columnDefs]="columnDefs"
+      [defaultColDef]="defaultColDef"
+      [pagination]="true"
+      [paginationPageSize]="20"
+      [paginationPageSizeSelector]="[10, 20, 50, 100]"
+      [rowSelection]="'single'"
+      [animateRows]="true"
+      [sortingOrder]="['asc', 'desc']"
+      [suppressCellFocus]="true"
+      [rowHeight]="60"
+      [headerHeight]="45"
+      [suppressHorizontalScroll]="false"
+      [autoSizeStrategy]="{ type: 'fitGridWidth', defaultMinWidth: 100 }"
+      (gridReady)="onGridReady($event)"
+      (firstDataRendered)="onFirstDataRendered($event)">
+    </ag-grid-angular>
+  </div>
+
+  <!-- Modal -->
+  <div *ngIf="showModal" class="modal-overlay" (click)="closeModal()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-industry"></i>
+          {{ isEditMode ? 'İşyeri Düzenle' : 'Yeni İşyeri Ekle' }}
+        </h3>
+        <button class="modal-close" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="workplaceForm" (ngSubmit)="saveWorkplace()">
+        <div class="modal-body">
+          <!-- Firma Seçimi -->
+          <div class="form-group">
+            <label for="companyId">Firma *</label>
+            <select 
+              id="companyId" 
+              formControlName="companyId" 
+              class="form-control"
+              [class.error]="hasError('companyId')"
+            >
+              <option value="">Firma seçiniz</option>
+              <option 
+                *ngFor="let company of companies; trackBy: trackByCompanyId" 
+                [value]="company.id"
+              >
+                {{ company.name }}
+              </option>
+            </select>
+            <div *ngIf="hasError('companyId')" class="error-message">
+              {{ getErrorMessage('companyId') }}
+            </div>
+          </div>
+
+          <!-- İşyeri Adı -->
+          <div class="form-group">
+            <label for="name">İşyeri Adı *</label>
+            <input 
+              type="text" 
+              id="name" 
+              formControlName="name" 
+              class="form-control"
+              [class.error]="hasError('name')"
+              placeholder="İşyeri adını giriniz"
+            >
+            <div *ngIf="hasError('name')" class="error-message">
+              {{ getErrorMessage('name') }}
+            </div>
+          </div>
+
+          <!-- Adres -->
+          <div class="form-group">
+            <label for="address">Adres</label>
+            <textarea 
+              id="address" 
+              formControlName="address" 
+              class="form-control"
+              placeholder="İşyeri adresini giriniz"
+              rows="3"
+            ></textarea>
+          </div>
+
+          <!-- İletişim ve Yönetici -->
+          <div class="form-row">
+            <div class="form-group half">
+              <label for="phone">Telefon</label>
+              <input 
+                type="tel" 
+                id="phone" 
+                formControlName="phone" 
+                class="form-control"
+                placeholder="Telefon numarası"
+              >
+            </div>
+            <div class="form-group half">
+              <label for="managerId">Yönetici ID</label>
+              <input 
+                type="number" 
+                id="managerId" 
+                formControlName="managerId" 
+                class="form-control"
+                placeholder="Yönetici ID'si"
+                min="1"
+              >
+            </div>
+          </div>
+
+          <!-- Açıklama -->
+          <div class="form-group">
+            <label for="description">Açıklama</label>
+            <textarea 
+              id="description" 
+              formControlName="description" 
+              class="form-control"
+              placeholder="İşyeri hakkında açıklama"
+              rows="3"
+            ></textarea>
+          </div>
+
+          <!-- Durum -->
+          <div class="form-group">
+            <label class="checkbox-label">
+              <input 
+                type="checkbox" 
+                formControlName="isActive"
+              >
+              <span class="checkmark"></span>
+              İşyeri Aktif
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModal()">
+            <i class="fas fa-times"></i> İptal
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="workplaceForm.invalid">
+            <i class="fas fa-save"></i>
+            {{ isEditMode ? 'Güncelle' : 'Kaydet' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

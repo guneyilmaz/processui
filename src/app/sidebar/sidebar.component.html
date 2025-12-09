@@ -1,0 +1,121 @@
+<!-- Sidebar Container -->
+<div class="sidebar" [class.collapsed]="isCollapsed">
+  <!-- Sidebar Header -->
+  <div class="sidebar-header">
+    <div class="logo-section">
+      <div class="logo-icon" *ngIf="!isCollapsed">
+        <i class="fa fa-cube"></i>
+      </div>
+      <h1 class="logo-text" *ngIf="!isCollapsed">Process Module</h1>
+    </div>
+    <button class="toggle-btn" (click)="toggleSidebar()" title="Menüyü Aç/Kapat">
+      <i class="fa" [class.fa-chevron-left]="!isCollapsed" [class.fa-chevron-right]="isCollapsed"></i>
+    </button>
+  </div>
+
+  <!-- User Info -->
+  <div class="user-info" *ngIf="currentUser && !isCollapsed">
+    <div class="user-avatar">
+      <i class="fa fa-user"></i>
+    </div>
+    <div class="user-details">
+      <div class="user-name">{{ currentUser.fullName || currentUser.userName || 'Kullanıcı' }}</div>
+      <div class="user-role">{{ currentUser.role || 'Yönetici' }}</div>
+    </div>
+  </div>
+
+  <!-- Language Selector -->
+  <div class="language-selector" *ngIf="!isCollapsed">
+    <div class="language-label">
+      <i class="fa fa-globe"></i>
+      <span>Dil / Language</span>
+    </div>
+    <div class="language-buttons">
+      <button 
+        class="lang-btn" 
+        [class.active]="currentLanguage === 'tr'"
+        (click)="changeLanguage('tr')"
+        title="Türkçe"
+      >
+        <i class="fa fa-flag"></i> TR
+      </button>
+      <button 
+        class="lang-btn" 
+        [class.active]="currentLanguage === 'en'"
+        (click)="changeLanguage('en')"
+        title="English"
+      >
+        <i class="fa fa-flag"></i> EN
+      </button>
+    </div>
+  </div>
+
+  <!-- Navigation Menu -->
+  <nav class="sidebar-nav">
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="loading">
+      <div class="loading-spinner">
+        <i class="fa fa-spinner fa-spin"></i>
+      </div>
+      <span *ngIf="!isCollapsed">Menüler yükleniyor...</span>
+    </div>
+
+    <!-- Menu Items -->
+    <ul class="nav-list" *ngIf="!loading">
+      <li *ngFor="let menu of menus" class="nav-item">
+        <!-- Parent Menu Item -->
+        <div class="nav-link-container">
+          <a 
+            [routerLink]="hasChildren(menu) ? null : menu.url" 
+            class="nav-link"
+            [class.active]="!hasChildren(menu)"
+            [class.has-children]="hasChildren(menu)"
+            [class.expanded]="isMenuExpanded(menu)"
+            [title]="isCollapsed ? menu.title : ''"
+            (click)="onParentMenuClick(menu, $event)"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            <i class="nav-icon" [class]="menu.icon"></i>
+            <span class="nav-text" *ngIf="!isCollapsed">{{ menu.title }}</span>
+            <i 
+              class="expand-icon fa fa-chevron-down" 
+              *ngIf="hasChildren(menu) && !isCollapsed"
+              [class.expanded]="isMenuExpanded(menu)"
+            ></i>
+          </a>
+        </div>
+
+        <!-- Children Menu Items -->
+        <ul class="nav-children" *ngIf="hasChildren(menu) && !isCollapsed && isMenuExpanded(menu)">
+          <li *ngFor="let child of menu.children" class="nav-child-item">
+            <a 
+              [routerLink]="child.url" 
+              class="nav-child-link"
+              routerLinkActive="active"
+              [title]="child.title"
+            >
+              <i class="nav-child-icon" [class]="child.icon"></i>
+              <span class="nav-child-text">{{ child.title }}</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Sidebar Footer -->
+  <div class="sidebar-footer">
+    <button 
+      class="logout-btn" 
+      (click)="logout()" 
+      [title]="isCollapsed ? 'Çıkış Yap' : ''"
+    >
+      <i class="fa fa-sign-out-alt"></i>
+      <span *ngIf="!isCollapsed">Çıkış Yap</span>
+    </button>
+  </div>
+</div>
+
+<!-- Sidebar Overlay (Mobile) -->
+<div class="sidebar-overlay" *ngIf="!isCollapsed" (click)="toggleSidebar()"></div>

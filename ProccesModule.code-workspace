@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"name": "Frontend (UI)",
+			"path": "."
+		},
+		{
+			"name": "Backend (API)",
+			"path": "..\\ProccesModuleBackend"
+		}
+	],
+	"settings": {
+		"files.exclude": {
+			"**/node_modules": true,
+			"**/bin": true,
+			"**/obj": true
+		}
+	}
+}

@@ -7,6 +7,9 @@ import { SettingsComponent } from './settings/settings.component';
 import { SecurityComponent } from './security/security.component';
 import { CompaniesComponent } from './components/companies/companies.component';
 import { WorkplacesComponent } from './components/workplaces/workplaces.component';
+import { StokComponent } from './components/stok/stok.component';
+import { CariHesapComponent } from './components/cari-hesap/cari-hesap.component';
+import { FaturaComponent } from './components/fatura/fatura.component';
 import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
@@ -17,6 +20,9 @@ export const routes: Routes = [
   { path: 'leaves', component: LeavesComponent, canActivate: [authGuard] },
   { path: 'companies', component: CompaniesComponent, canActivate: [authGuard] },
   { path: 'workplaces', component: WorkplacesComponent, canActivate: [authGuard] },
+  { path: 'stok', component: StokComponent, canActivate: [authGuard] },
+  { path: 'cari-hesap', component: CariHesapComponent, canActivate: [authGuard] },
+  { path: 'fatura', component: FaturaComponent, canActivate: [authGuard] },
   { path: 'settings', component: SettingsComponent, canActivate: [authGuard] },
   { path: 'security', component: SecurityComponent, canActivate: [authGuard] },
   { path: '**', redirectTo: '/login' }

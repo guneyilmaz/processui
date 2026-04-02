@@ -1,0 +1,283 @@
+<!-- Sidebar -->
+<app-sidebar></app-sidebar>
+
+<!-- Main Content -->
+<div class="main-content">
+<div class="container-fluid p-4">
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h2 class="mb-0"><i class="bi bi-receipt"></i> Fatura Yönetimi</h2>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''" aria-label="Close"></button>
+  </div>
+
+  <!-- Add Button -->
+  <div class="row mb-3" *ngIf="!showForm && !showDetail">
+    <div class="col-md-12">
+      <button class="btn btn-primary" (click)="showAddForm()">
+        <i class="bi bi-plus-circle"></i> Yeni Fatura Kes
+      </button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card mb-4" *ngIf="showForm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Yeni Fatura</h5>
+      <button type="button" class="btn-close" (click)="closeForm()" [disabled]="loading"></button>
+    </div>
+    <div class="card-body">
+      <form (ngSubmit)="saveFatura()">
+        <!-- Fatura Bilgileri -->
+        <div class="row mb-4">
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Fatura No *</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.faturaNo" name="faturaNo" required readonly>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Fatura Tarihi *</label>
+            <input type="date" class="form-control" [ngModel]="formData.faturaTarihi | date:'yyyy-MM-dd'" (ngModelChange)="formData.faturaTarihi = $event" name="faturaTarihi" required>
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Cari Hesap *</label>
+            <select class="form-select" [(ngModel)]="formData.cariHesapId" name="cariHesapId" required>
+              <option [ngValue]="0">Seçiniz</option>
+              <option *ngFor="let cari of cariHesaplar" [ngValue]="cari.id">
+                {{ cari.cariAdi }} ({{ cari.cariKodu }})
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kalem Ekleme -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h6 class="mb-0">Fatura Kalemi Ekle</h6>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-4 mb-2">
+                <label class="form-label">Stok</label>
+                <select class="form-select" [(ngModel)]="newKalem.stokId" (ngModelChange)="onStokSelect()" name="kalemStokId">
+                  <option [ngValue]="0">Seçiniz</option>
+                  <option *ngFor="let stok of stoklar" [ngValue]="stok.id">
+                    {{ stok.stokAdi }} ({{ stok.mevcutAdet }} {{ stok.birimi }})
+                  </option>
+                </select>
+              </div>
+              <div class="col-md-2 mb-2">
+                <label class="form-label">Miktar</label>
+                <input type="number" class="form-control" [(ngModel)]="newKalem.miktar" name="kalemMiktar" step="0.01" min="0.01">
+              </div>
+              <div class="col-md-2 mb-2">
+                <label class="form-label">Birim Fiyat</label>
+                <input type="number" class="form-control" [(ngModel)]="newKalem.birimFiyat" name="kalemBirimFiyat" step="0.01" min="0">
+              </div>
+              <div class="col-md-2 mb-2">
+                <label class="form-label">KDV %</label>
+                <select class="form-select" [(ngModel)]="newKalem.kdvOrani" name="kalemKdvOrani">
+                  <option [ngValue]="0">0%</option>
+                  <option [ngValue]="1">1%</option>
+                  <option [ngValue]="10">10%</option>
+                  <option [ngValue]="20">20%</option>
+                </select>
+              </div>
+              <div class="col-md-2 mb-2 d-flex align-items-end">
+                <button type="button" class="btn btn-success w-100" (click)="addKalem()">
+                  <i class="bi bi-plus"></i> Ekle
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kalemler Listesi -->
+        <div class="card mb-4" *ngIf="formData.faturaKalemleri.length > 0">
+          <div class="card-header">
+            <h6 class="mb-0">Fatura Kalemleri</h6>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped">
+                <thead>
+                  <tr>
+                    <th>Stok</th>
+                    <th>Birimi</th>
+                    <th class="text-end">Miktar</th>
+                    <th class="text-end">Birim Fiyat</th>
+                    <th class="text-end">KDV %</th>
+                    <th class="text-end">Ara Toplam</th>
+                    <th class="text-end">KDV Tutarı</th>
+                    <th class="text-end">Toplam</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let kalem of formData.faturaKalemleri; let i = index">
+                    <td>{{ getKalemStokAdi(kalem.stokId) }}</td>
+                    <td>{{ getKalemBirimi(kalem.stokId) }}</td>
+                    <td class="text-end">{{ kalem.miktar | number:'1.2-2' }}</td>
+                    <td class="text-end">{{ kalem.birimFiyat | number:'1.2-2' }} TL</td>
+                    <td class="text-end">%{{ kalem.kdvOrani }}</td>
+                    <td class="text-end">{{ calculateKalemTotals(kalem).araToplam | number:'1.2-2' }} TL</td>
+                    <td class="text-end">{{ calculateKalemTotals(kalem).kdvTutari | number:'1.2-2' }} TL</td>
+                    <td class="text-end fw-bold">{{ calculateKalemTotals(kalem).toplam | number:'1.2-2' }} TL</td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-danger" (click)="removeKalem(i)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="table-active">
+                    <td colspan="5" class="text-end fw-bold">Toplam Tutar:</td>
+                    <td class="text-end fw-bold">{{ getTotalAmounts().toplamTutar | number:'1.2-2' }} TL</td>
+                    <td class="text-end fw-bold">{{ getTotalAmounts().kdvTutari | number:'1.2-2' }} TL</td>
+                    <td class="text-end fw-bold text-primary">{{ getTotalAmounts().genelToplam | number:'1.2-2' }} TL</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Açıklama -->
+        <div class="row mb-3">
+          <div class="col-md-12">
+            <label class="form-label">Açıklama</label>
+            <textarea class="form-control" [(ngModel)]="formData.aciklama" name="aciklama" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="loading">İptal</button>
+          <button type="submit" class="btn btn-primary" [disabled]="loading || formData.faturaKalemleri.length === 0">
+            {{ loading ? 'Kaydediliyor...' : 'Faturayı Kes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fatura Detayı -->
+  <div class="card mb-4" *ngIf="showDetail && selectedFatura">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h5 class="mb-0">Fatura Detayı - {{ selectedFatura.faturaNo }}</h5>
+      <button type="button" class="btn-close" (click)="closeForm()"></button>
+    </div>
+    <div class="card-body">
+      <div class="row mb-4">
+        <div class="col-md-6">
+          <h6>Fatura Bilgileri</h6>
+          <p><strong>Fatura No:</strong> {{ selectedFatura.faturaNo }}</p>
+          <p><strong>Tarih:</strong> {{ selectedFatura.faturaTarihi | date:'dd.MM.yyyy' }}</p>
+          <p><strong>Cari Hesap:</strong> {{ selectedFatura.cariAdi }}</p>
+        </div>
+        <div class="col-md-6">
+          <h6>Bakiye Bilgileri</h6>
+          <p><strong>Önceki Bakiye:</strong> {{ selectedFatura.oncekiBakiye | number:'1.2-2' }} TL</p>
+          <p><strong>Fatura Tutarı:</strong> {{ selectedFatura.genelToplam | number:'1.2-2' }} TL</p>
+          <p><strong>Sonraki Bakiye:</strong> <span class="text-danger fw-bold">{{ selectedFatura.sonrakiBakiye | number:'1.2-2' }} TL</span></p>
+        </div>
+      </div>
+
+      <h6 class="mb-3">Fatura Kalemleri</h6>
+      <div class="table-responsive">
+        <table class="table table-striped">
+          <thead>
+            <tr>
+              <th>Stok</th>
+              <th>Birimi</th>
+              <th class="text-end">Miktar</th>
+              <th class="text-end">Birim Fiyat</th>
+              <th class="text-end">KDV %</th>
+              <th class="text-end">Ara Toplam</th>
+              <th class="text-end">KDV Tutarı</th>
+              <th class="text-end">Toplam</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let kalem of selectedFatura.faturaKalemleri">
+              <td>{{ kalem.stokAdi }}</td>
+              <td>{{ kalem.birimi }}</td>
+              <td class="text-end">{{ kalem.miktar | number:'1.2-2' }}</td>
+              <td class="text-end">{{ kalem.birimFiyat | number:'1.2-2' }} TL</td>
+              <td class="text-end">%{{ kalem.kdvOrani }}</td>
+              <td class="text-end">{{ kalem.araToplam | number:'1.2-2' }} TL</td>
+              <td class="text-end">{{ kalem.kdvTutari | number:'1.2-2' }} TL</td>
+              <td class="text-end fw-bold">{{ kalem.toplam | number:'1.2-2' }} TL</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="table-active">
+              <td colspan="5" class="text-end fw-bold">Toplam Tutar:</td>
+              <td class="text-end fw-bold">{{ selectedFatura.toplamTutar | number:'1.2-2' }} TL</td>
+              <td class="text-end fw-bold">{{ selectedFatura.kdvTutari | number:'1.2-2' }} TL</td>
+              <td class="text-end fw-bold text-primary">{{ selectedFatura.genelToplam | number:'1.2-2' }} TL</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="mt-3" *ngIf="selectedFatura.aciklama">
+        <strong>Açıklama:</strong> {{ selectedFatura.aciklama }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Faturalar Listesi -->
+  <div class="card" *ngIf="!showForm && !showDetail">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th>Fatura No</th>
+              <th>Tarih</th>
+              <th>Cari Hesap</th>
+              <th class="text-end">Toplam Tutar</th>
+              <th class="text-end">KDV Tutarı</th>
+              <th class="text-end">Genel Toplam</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="7" class="text-center">Yükleniyor...</td>
+            </tr>
+            <tr *ngIf="!loading && faturalar.length === 0">
+              <td colspan="7" class="text-center">Kayıt bulunamadı.</td>
+            </tr>
+            <tr *ngFor="let fatura of faturalar">
+              <td>{{ fatura.faturaNo }}</td>
+              <td>{{ fatura.faturaTarihi | date:'dd.MM.yyyy' }}</td>
+              <td>{{ fatura.cariAdi }}</td>
+              <td class="text-end">{{ fatura.toplamTutar | number:'1.2-2' }} TL</td>
+              <td class="text-end">{{ fatura.kdvTutari | number:'1.2-2' }} TL</td>
+              <td class="text-end fw-bold">{{ fatura.genelToplam | number:'1.2-2' }} TL</td>
+              <td>
+                <button class="btn btn-sm btn-info me-2" (click)="viewFatura(fatura)" title="Detay">
+                  <i class="bi bi-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-success me-2" (click)="downloadPdf(fatura.id)" title="PDF İndir">
+                  <i class="bi bi-file-pdf"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteFatura(fatura)" title="Sil">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

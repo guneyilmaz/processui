@@ -1,0 +1,153 @@
+<!-- Sidebar -->
+<app-sidebar></app-sidebar>
+
+<!-- Main Content -->
+<div class="main-content">
+<div class="container-fluid p-4">
+  <div class="row mb-4">
+    <div class="col-md-12">
+      <h2 class="mb-0"><i class="bi bi-people"></i> Cari Hesap Yönetimi</h2>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="errorMessage" class="alert alert-danger alert-dismissible fade show" role="alert">
+    {{ errorMessage }}
+    <button type="button" class="btn-close" (click)="errorMessage = ''" aria-label="Close"></button>
+  </div>
+
+  <!-- Add Button -->
+  <div class="row mb-3">
+    <div class="col-md-12">
+      <button class="btn btn-primary" (click)="showAddForm()" *ngIf="!showForm">
+        <i class="bi bi-plus-circle"></i> Yeni Cari Ekle
+      </button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card mb-4" *ngIf="showForm">
+    <div class="card-header">
+      <h5 class="mb-0">{{ isEditMode ? 'Cari Hesap Düzenle' : 'Yeni Cari Hesap Ekle' }}</h5>
+    </div>
+    <div class="card-body">
+      <form (ngSubmit)="saveCariHesap()">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Cari Kodu *</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.cariKodu" name="cariKodu" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Cari Adı *</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.cariAdi" name="cariAdi" required>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Vergi Numarası</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.vergiNumarasi" name="vergiNumarasi">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Vergi Dairesi</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.vergiDairesi" name="vergiDairesi">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-12 mb-3">
+            <label class="form-label">Adres</label>
+            <textarea class="form-control" [(ngModel)]="formData.adres" name="adres" rows="2"></textarea>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Telefon</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.telefon" name="telefon">
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">E-posta</label>
+            <input type="email" class="form-control" [(ngModel)]="formData.email" name="email">
+          </div>
+          <div class="col-md-4 mb-3">
+            <label class="form-label">Yetkili Kişi</label>
+            <input type="text" class="form-control" [(ngModel)]="formData.yetkiliKisi" name="yetkiliKisi">
+          </div>
+        </div>
+
+        <div class="row" *ngIf="isEditMode">
+          <div class="col-md-12 mb-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" [(ngModel)]="isActive" name="isActive" id="isActive">
+              <label class="form-check-label" for="isActive">
+                Aktif
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="loading">İptal</button>
+          <button type="submit" class="btn btn-primary" [disabled]="loading">
+            {{ loading ? 'Kaydediliyor...' : 'Kaydet' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-striped table-hover">
+          <thead>
+            <tr>
+              <th>Cari Kodu</th>
+              <th>Cari Adı</th>
+              <th>Vergi No</th>
+              <th>Telefon</th>
+              <th>E-posta</th>
+              <th>Bakiye</th>
+              <th>Durum</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="loading">
+              <td colspan="8" class="text-center">Yükleniyor...</td>
+            </tr>
+            <tr *ngIf="!loading && cariHesaplar.length === 0">
+              <td colspan="8" class="text-center">Kayıt bulunamadı.</td>
+            </tr>
+            <tr *ngFor="let cari of cariHesaplar">
+              <td>{{ cari.cariKodu }}</td>
+              <td>{{ cari.cariAdi }}</td>
+              <td>{{ cari.vergiNumarasi || '-' }}</td>
+              <td>{{ cari.telefon || '-' }}</td>
+              <td>{{ cari.email || '-' }}</td>
+              <td [ngClass]="getBakiyeClass(cari.bakiye)" class="fw-bold">
+                {{ getBakiyeText(cari.bakiye) }}
+              </td>
+              <td>
+                <span class="badge" [class.bg-success]="cari.isActive" [class.bg-danger]="!cari.isActive">
+                  {{ cari.isActive ? 'Aktif' : 'Pasif' }}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-primary me-2" (click)="showEditForm(cari)" title="Düzenle">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" (click)="deleteCariHesap(cari)" title="Sil">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
